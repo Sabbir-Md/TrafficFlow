@@ -1,0 +1,80 @@
+﻿# TrafficFlow
+
+## Smart City Traffic Data Platform
+
+Final Project - Big Data Technologies and Applications
+
+## Project Overview
+
+TrafficFlow is a distributed traffic data engineering platform
+designed for multi-source data ingestion, distributed storage,
+batch processing, real-time stream processing, data quality
+management, analytics and reusable data product publication.
+
+The platform includes a web application for uploading datasets,
+downloading published data products, viewing dataset details
+and visualising processing results.
+
+## Team Members
+
+| Member | Role |
+|--------|------|
+| Sabbir | Team Leader, System Architect and Web Developer |
+| Shaon | Batch Processing Engineer |
+| Sahed | Streaming and Data Product Engineer |
+| Foysal | Data Infrastructure Engineer |
+
+## Technology Stack
+
+- Python
+- Apache Hadoop HDFS
+- Apache Spark and PySpark
+- Apache Kafka
+- Apache Flink and PyFlink
+- Streamlit
+- Plotly
+- Docker and Docker Compose
+- Git and GitHub
+- Pytest
+
+## Data Sources
+
+- UCI Metro Interstate Traffic Volume
+- Open-Meteo Historical Weather API
+- NYC TLC Trip Records
+- KITTI Object Detection Dataset
+
+## Required Data Products
+
+1. traffic_hourly_v1
+2. traffic_features_v1
+3. road_image_manifest_v1
+4. traffic_window_metrics_v1
+
+## Development Branches
+
+- main: Stable project releases
+- develop: Integrated development
+- feature/web-integration: Sabbir
+- feature/batch-processing: Shaon
+- feature/streaming-products: Sahed
+- feature/data-infrastructure: Foysal
+
+## Collaboration Rules
+
+- Do not push directly to main.
+- Develop features in dedicated feature branches.
+- Create pull requests targeting develop.
+- Test all changes before requesting a review.
+- Document module configurations and execution instructions.
+- Do not commit credentials or large datasets.
+- Save evidence for completed acceptance criteria.
+
+## Project Status
+
+Phase 01 - Project Initialization
+
+## Documentation
+
+See the docs directory for architecture, data catalogue,
+performance reports and demonstration instructions.

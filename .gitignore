@@ -1,0 +1,66 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+temp/
+tmp/
+
+# Local datasets
+data/local/
+*.zip
+*.tar
+*.tar.gz
+*.gz
+
+# Generated outputs
+outputs/reports/*
+!outputs/reports/.gitkeep
+
+outputs/benchmarks/*
+!outputs/benchmarks/.gitkeep
+
+# Runtime storage
+volumes/
+checkpoints/
+savepoints/
+spark-warehouse/
+metastore_db/
+
+# Docker overrides
+compose.override.yaml
+docker-compose.override.yml
