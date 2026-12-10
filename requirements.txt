@@ -1,3 +1,4 @@
+main dependencies:
 pyspark==3.5.10
 pandas==3.1.2
 pyarrow==26.0.1
