@@ -64,3 +64,5 @@ metastore_db/
 # Docker overrides
 compose.override.yaml
 docker-compose.override.yml
+
+data/processed/
