@@ -78,3 +78,53 @@ Phase 01 - Project Initialization
 
 See the docs directory for architecture, data catalogue,
 performance reports and demonstration instructions.
+
+
+## Python Environment Setup
+
+### Prerequisites
+
+- Python 3.12
+- pip
+- Git
+
+### Create a Virtual Environment
+
+```powershell
+python -m venv .venv
+```
+
+Activate the environment on Windows:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### Install Dependencies
+
+Install all required Python packages:
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### Verify Installation
+
+Check installed dependencies:
+
+```powershell
+python -m pip check
+```
+
+Run batch-processing tests:
+
+```powershell
+python -m pytest tests/batch -v
+```
+
+### Dependency Management
+
+All required Python dependencies and their pinned versions are maintained in `requirements.txt`.
+
+When adding a new Python dependency, update `requirements.txt` and document its purpose.
