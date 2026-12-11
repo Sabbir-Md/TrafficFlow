@@ -1,0 +1,129 @@
+﻿product:
+  name: traffic_hourly_v1
+  version: "1.0"
+  layer: gold
+  format: parquet
+  path: data/processed/gold/traffic_hourly_v1.parquet
+  description: Hourly traffic and weather aggregates derived from traffic and weather observations.
+
+schema:
+  primary_key: date_time
+  unique_columns:
+    - date_time
+  row_count: 40575
+
+  columns:
+    - name: date_time
+      type: timestamp
+      nullable: false
+      constraints:
+        unique: true
+        sorted_ascending: true
+
+    - name: total_traffic_volume
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: avg_traffic_volume
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: min_traffic_volume
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: max_traffic_volume
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: record_count
+      type: int64
+      nullable: false
+      constraints:
+        min: 1
+
+    - name: avg_temp
+      type: float64
+      nullable: false
+
+    - name: avg_rain_1h
+      type: float64
+      nullable: false
+
+    - name: avg_snow_1h
+      type: float64
+      nullable: false
+
+    - name: avg_clouds_all
+      type: float64
+      nullable: false
+
+    - name: avg_temperature_c
+      type: float64
+      nullable: false
+
+    - name: avg_relative_humidity_pct
+      type: float64
+      nullable: false
+
+    - name: avg_precipitation_mm
+      type: float64
+      nullable: false
+
+    - name: avg_rain_mm
+      type: float64
+      nullable: false
+
+    - name: avg_snowfall_cm
+      type: float64
+      nullable: false
+
+    - name: avg_cloud_cover_pct
+      type: float64
+      nullable: false
+
+    - name: avg_wind_speed_kmh
+      type: float64
+      nullable: false
+
+    - name: holiday
+      type: string
+      nullable: true
+
+    - name: weather_main
+      type: string
+      nullable: false
+
+    - name: weather_description
+      type: string
+      nullable: false
+
+    - name: weather_code
+      type: int64
+      nullable: false
+
+aggregation:
+  timestamp_granularity: hour
+  traffic_volume:
+    total: sum
+    average: mean
+    minimum: min
+    maximum: max
+  record_count: count
+  numeric_weather_fields: mean
+  categorical_weather_fields: mode
+
+quality_rules:
+  require_unique_timestamps: true
+  require_chronological_sort: true
+  require_positive_record_count: true
+  preserve_input_row_count: true
+  preserve_total_traffic_volume: true
