@@ -79,6 +79,7 @@ Phase 01 - Project Initialization
 See the docs directory for architecture, data catalogue,
 performance reports and demonstration instructions.
 
+- [Benchmarking Report](docs/benchmarking.md) — Storage-format and partitioning performance evaluation using Apache Spark and HDFS.
 
 ## Python Environment Setup
 

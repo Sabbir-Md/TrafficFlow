@@ -47,6 +47,7 @@ services:
       - namenode
     ports:
       - "9864:9864"
+      - "9866:9866"
     volumes:
       - ./configs/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
       - ./configs/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
