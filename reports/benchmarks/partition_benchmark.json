@@ -1,0 +1,53 @@
+{
+    "benchmark": "TrafficFlow Parquet partitioning comparison",
+    "source_dataset": "taxi_cleaned.parquet",
+    "source_rows": 2962151,
+    "sample_fraction": 0.1,
+    "sample_seed": 42,
+    "sample_rows": 295903,
+    "partition_column": "pickup_hour",
+    "filtered_query_hour": 17,
+    "layouts": [
+        {
+            "layout": "unpartitioned",
+            "partition_column": null,
+            "row_count": 295903,
+            "size_bytes": 7515410,
+            "size_mb": 7.167,
+            "write_seconds": 1.393,
+            "full_scan_seconds": 0.43,
+            "filtered_query": {
+                "pickup_hour": 17,
+                "row_count": 20612,
+                "query_seconds": 0.726
+            },
+            "partition_pruning_detected": false,
+            "output_path": "hdfs://localhost:9000/trafficflow/benchmarks/partitioning/taxi_sample_10pct/unpartitioned"
+        },
+        {
+            "layout": "partitioned_by_pickup_hour",
+            "partition_column": "pickup_hour",
+            "row_count": 295903,
+            "size_bytes": 11470557,
+            "size_mb": 10.939,
+            "write_seconds": 8.23,
+            "full_scan_seconds": 1.985,
+            "filtered_query": {
+                "pickup_hour": 17,
+                "row_count": 20612,
+                "query_seconds": 0.216
+            },
+            "partition_pruning_detected": true,
+            "output_path": "hdfs://localhost:9000/trafficflow/benchmarks/partitioning/taxi_sample_10pct/partitioned_by_pickup_hour"
+        }
+    ],
+    "notes": [
+        "Both layouts use the same deterministic sample.",
+        "Both datasets are stored in HDFS.",
+        "Existing Silver and Gold products are not modified.",
+        "The filtered query selects one pickup hour.",
+        "Partition pruning is checked in Spark's physical plan.",
+        "Results are specific to this local Spark and HDFS setup.",
+        "Each measurement is based on one benchmark run."
+    ]
+}

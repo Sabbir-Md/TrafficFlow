@@ -72,9 +72,11 @@ def aggregate_traffic(
     if df.empty:
         raise ValueError("Input dataset is empty.")
 
-    # Validate timestamps.
+       # Validate timestamps.
     df["date_time"] = pd.to_datetime(
-        df["date_time"], errors="coerce"
+        df["date_time"],
+        format="%Y-%m-%d %H:%M:%S",
+        errors="coerce",
     )
 
     if df["date_time"].isna().any():

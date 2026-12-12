@@ -1,0 +1,76 @@
+
+# TrafficFlow Centralized Data Quality Configuration
+
+project:
+  name: TrafficFlow
+  version: 1.0
+
+settings:
+  enabled: true
+  fail_on_error: true
+  batch_size: 2048
+  timestamp_format: "%Y-%m-%d %H:%M:%S"
+  timezone: UTC
+
+reporting:
+  enabled: true
+  format: json
+  output_directory: data/processed/reports
+  report_filename: quality_report.json
+  include_passed_checks: true
+  include_failed_checks: true
+
+products:
+
+  traffic_hourly_v1:
+    enabled: true
+    contract: contracts/traffic_hourly_v1.yaml
+    data_path: data/processed/gold/traffic_hourly_v1.parquet
+    reference_path: data/processed/silver/traffic_weather_joined.parquet
+
+    rules:
+      require_unique_timestamps: true
+      require_chronological_sort: true
+      require_positive_record_count: true
+      preserve_input_row_count: true
+      preserve_total_traffic_volume: true
+
+  traffic_features_v1:
+    enabled: true
+    contract: contracts/traffic_features_v1.yaml
+    data_path: data/processed/gold/traffic_features_v1.parquet
+    reference_path: data/processed/silver/traffic_weather_joined.parquet
+
+    rules:
+      preserve_input_row_count: true
+      allow_duplicate_timestamps: true
+      require_valid_timestamps: true
+      require_chronological_sort: true
+      require_nonnegative_traffic_volume: true
+      require_valid_traffic_level: true
+
+  road_image_manifest_v1:
+    enabled: true
+    contract: contracts/road_image_manifest_v1.yaml
+    data_path: data/processed/gold/road_image_manifest_v1.parquet
+    reference_path: null
+
+    rules:
+      require_unique_image_ids: true
+      require_matching_image_and_label_files: true
+      require_readable_images: true
+      require_valid_annotation_field_count: 15
+      require_annotation_count_match: true
+      preserve_all_annotations: true
+
+  traffic_window_metrics_v1:
+    enabled: false
+    contract: contracts/traffic_window_metrics_v1.yaml
+    data_path: data/processed/gold/traffic_window_metrics_v1.parquet
+    reference_path: null
+
+    rules:
+      require_valid_window_timestamps: true
+      require_nonnegative_traffic_volume: true
+      require_valid_window_metrics: true
+      require_chronological_sort: true

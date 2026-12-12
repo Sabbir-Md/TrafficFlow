@@ -1,0 +1,158 @@
+﻿product:
+  name: traffic_features_v1
+  version: "1.0"
+  layer: gold
+  format: parquet
+  path: data/processed/gold/traffic_features_v1.parquet
+  description: Traffic and weather observations enriched with temporal and traffic-level features.
+
+schema:
+  primary_key: null
+  unique_columns: []
+  row_count: 48187
+
+  columns:
+    - name: holiday
+      type: string
+      nullable: true
+
+    - name: temp
+      type: float64
+      nullable: false
+
+    - name: rain_1h
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: snow_1h
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: clouds_all
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+        max: 100
+
+    - name: weather_main
+      type: string
+      nullable: false
+
+    - name: weather_description
+      type: string
+      nullable: false
+
+    - name: date_time
+      type: timestamp
+      nullable: false
+      constraints:
+        unique: false
+        sorted_ascending: true
+
+    - name: traffic_volume
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: temperature_c
+      type: float64
+      nullable: false
+
+    - name: relative_humidity_pct
+      type: int64
+      nullable: false
+
+    - name: precipitation_mm
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: rain_mm
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: snowfall_cm
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: cloud_cover_pct
+      type: int64
+      nullable: false
+      constraints:
+        min: 0
+        max: 100
+
+    - name: wind_speed_kmh
+      type: float64
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: weather_code
+      type: int64
+      nullable: false
+
+    - name: hour
+      type: int32
+      nullable: false
+      constraints:
+        min: 0
+        max: 23
+
+    - name: day_of_week
+      type: int32
+      nullable: false
+      constraints:
+        min: 0
+        max: 6
+
+    - name: day_name
+      type: string
+      nullable: false
+
+    - name: month
+      type: int32
+      nullable: false
+      constraints:
+        min: 1
+        max: 12
+
+    - name: year
+      type: int32
+      nullable: false
+
+    - name: is_weekend
+      type: boolean
+      nullable: false
+
+    - name: is_rush_hour
+      type: boolean
+      nullable: false
+
+    - name: traffic_level
+      type: string
+      nullable: false
+      constraints:
+        allowed_values:
+          - low
+          - medium
+          - high
+
+quality_rules:
+  preserve_input_row_count: true
+  allow_duplicate_timestamps: true
+  require_valid_timestamps: true
+  require_chronological_sort: true
+  require_nonnegative_traffic_volume: true
+  require_valid_traffic_level: true
