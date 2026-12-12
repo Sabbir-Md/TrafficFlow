@@ -1,0 +1,44 @@
+{
+    "benchmark": "TrafficFlow storage format comparison",
+    "source_dataset": "taxi_cleaned.parquet",
+    "source_rows": 2962151,
+    "sample_fraction": 0.1,
+    "sample_seed": 42,
+    "sample_rows": 295903,
+    "formats": [
+        {
+            "format": "parquet",
+            "row_count": 295903,
+            "size_bytes": 7494771,
+            "size_mb": 7.148,
+            "write_seconds": 4.923,
+            "read_seconds": 0.815,
+            "output_path": "hdfs://localhost:9000/trafficflow/benchmarks/storage_formats/taxi_sample_10pct/parquet"
+        },
+        {
+            "format": "csv",
+            "row_count": 295903,
+            "size_bytes": 48448775,
+            "size_mb": 46.204,
+            "write_seconds": 2.293,
+            "read_seconds": 4.494,
+            "output_path": "hdfs://localhost:9000/trafficflow/benchmarks/storage_formats/taxi_sample_10pct/csv"
+        },
+        {
+            "format": "json",
+            "row_count": 295903,
+            "size_bytes": 187486622,
+            "size_mb": 178.801,
+            "write_seconds": 1.99,
+            "read_seconds": 2.839,
+            "output_path": "hdfs://localhost:9000/trafficflow/benchmarks/storage_formats/taxi_sample_10pct/json"
+        }
+    ],
+    "notes": [
+        "All formats use the same deterministic sample.",
+        "All benchmark outputs are stored in HDFS.",
+        "Existing Gold and Silver products are not modified.",
+        "CSV and JSON read measurements include schema inference.",
+        "Results are specific to this local Spark and HDFS setup."
+    ]
+}

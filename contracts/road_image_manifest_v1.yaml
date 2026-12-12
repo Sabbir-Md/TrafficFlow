@@ -1,0 +1,129 @@
+﻿product:
+  name: road_image_manifest_v1
+  version: "1.0"
+  layer: gold
+  format: parquet
+  path: data/processed/gold/road_image_manifest_v1.parquet
+  description: Image-level manifest of KITTI road-scene images and their object annotations.
+
+schema:
+  primary_key: image_id
+  unique_columns:
+    - image_id
+  row_count: 7481
+
+  columns:
+    - name: image_id
+      type: string
+      nullable: false
+      constraints:
+        unique: true
+
+    - name: image_path
+      type: string
+      nullable: false
+
+    - name: label_path
+      type: string
+      nullable: false
+
+    - name: image_width
+      type: int32
+      nullable: false
+      constraints:
+        min: 1
+
+    - name: image_height
+      type: int32
+      nullable: false
+      constraints:
+        min: 1
+
+    - name: image_format
+      type: string
+      nullable: false
+      constraints:
+        allowed_values:
+          - PNG
+
+    - name: color_mode
+      type: string
+      nullable: false
+
+    - name: file_size_bytes
+      type: int64
+      nullable: false
+      constraints:
+        min: 1
+
+    - name: annotation_count
+      type: int32
+      nullable: false
+      constraints:
+        min: 0
+
+    - name: annotations
+      type: list
+      nullable: false
+      item_type: struct
+      fields:
+        - name: class_name
+          type: string
+          nullable: false
+        - name: truncation
+          type: float64
+          nullable: false
+        - name: occlusion
+          type: int32
+          nullable: false
+        - name: alpha
+          type: float64
+          nullable: false
+        - name: bbox_left
+          type: float64
+          nullable: false
+        - name: bbox_top
+          type: float64
+          nullable: false
+        - name: bbox_right
+          type: float64
+          nullable: false
+        - name: bbox_bottom
+          type: float64
+          nullable: false
+        - name: dimensions_height
+          type: float64
+          nullable: false
+        - name: dimensions_width
+          type: float64
+          nullable: false
+        - name: dimensions_length
+          type: float64
+          nullable: false
+        - name: location_x
+          type: float64
+          nullable: false
+        - name: location_y
+          type: float64
+          nullable: false
+        - name: location_z
+          type: float64
+          nullable: false
+        - name: rotation_y
+          type: float64
+          nullable: false
+
+processing:
+  granularity: one_record_per_image
+  annotation_source: KITTI_label_2
+  image_source: KITTI_image_2
+  preserve_all_annotation_classes: true
+  preserve_dontcare_annotations: true
+
+quality_rules:
+  require_unique_image_ids: true
+  require_matching_image_and_label_files: true
+  require_readable_images: true
+  require_valid_annotation_field_count: 15
+  require_annotation_count_match: true
+  preserve_all_annotations: true
