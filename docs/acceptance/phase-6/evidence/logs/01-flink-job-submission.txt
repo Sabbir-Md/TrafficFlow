@@ -1,0 +1,5 @@
+﻿Remote Flink job submission record
+Job name: TrafficFlow Five-Minute Window Aggregation
+Job ID: 68f0152fb10027846ce29e492964c412
+Submission method: Flink CLI, remote standalone cluster
+Submission result: Job has been submitted
