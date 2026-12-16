@@ -1,0 +1,64 @@
+﻿product:
+  name: traffic_window_metrics_v1
+  version: "1.0"
+  layer: gold
+  format: parquet
+  path: data/processed/gold/traffic_window_metrics_v1.parquet
+  description: Five-minute event-time traffic aggregates grouped by event source.
+
+schema:
+  primary_key:
+    - window_start
+    - source
+  unique_columns:
+    - window_start
+    - source
+  columns:
+    - name: window_start
+      type: timestamp
+      nullable: false
+    - name: window_end
+      type: timestamp
+      nullable: false
+    - name: source
+      type: string
+      nullable: false
+    - name: event_count
+      type: int64
+      nullable: false
+    - name: avg_traffic_volume
+      type: float64
+      nullable: false
+    - name: min_traffic_volume
+      type: int64
+      nullable: false
+    - name: max_traffic_volume
+      type: int64
+      nullable: false
+    - name: total_traffic_volume
+      type: int64
+      nullable: false
+
+processing:
+  window:
+    type: tumbling
+    duration: 5 minutes
+    time_basis: event_time
+    timezone: UTC
+    watermark_delay: 30 seconds
+  grouping:
+    - source
+  late_events:
+    handling: separate_late_event_stream
+    included_in_finalized_windows: false
+  output:
+    granularity: one_record_per_window_and_source
+    format: parquet
+
+quality_rules:
+  require_valid_window_timestamps: true
+  require_nonnegative_traffic_volume: true
+  require_valid_window_metrics: true
+  require_unique_window_source: true
+  require_window_alignment: true
+  require_window_duration: true

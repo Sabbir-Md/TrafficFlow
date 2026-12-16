@@ -129,3 +129,19 @@ python -m pytest tests/batch -v
 All required Python dependencies and their pinned versions are maintained in `requirements.txt`.
 
 When adding a new Python dependency, update `requirements.txt` and document its purpose.
+
+### Phase 6 — Streaming Processing
+
+- [x] Kafka-to-Flink remote job submission
+- [x] Five-minute event-time window aggregation smoke test
+- [x] HDFS Parquet output generation and validation
+- [x] Metrics sink commit verification
+- [ ] Late-event routing validation
+- [ ] Sustained streaming and failure-recovery testing
+
+**Acceptance evidence:**
+[Phase 6 Streaming Smoke Test Report](docs/acceptance/phase-6/streaming-smoke-test-2026-12-15.md)
+
+**Supporting evidence:**
+- Screenshots: `docs/acceptance/phase-6/evidence/screenshots/`
+- Command outputs: `docs/acceptance/phase-6/evidence/logs/`
