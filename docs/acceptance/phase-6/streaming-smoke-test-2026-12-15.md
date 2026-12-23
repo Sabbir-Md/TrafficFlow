@@ -31,15 +31,15 @@ Verify that traffic events published to Kafka can be consumed by the Flink strea
 | Verification | Observed result | Status |
 |---|---|---|
 | Remote Flink submission | Job accepted with Job ID recorded above | PASS |
-| Flink job state | RUNNING at last inspection | PASS |
+| Flink job state | RUNNING at the recorded inspection on 15 December 2026; historical observation only | OBSERVED |
 | Kafka input | 2 messages available | PASS |
 | Window operator input | 2 records | PASS |
 | Window operator output | 1 record | PASS |
 | Event-time timer | 1 fired | PASS |
 | Metrics sink writer | 1 record received | PASS |
 | Metrics sink commit | 1 successful committable | PASS |
-| Late-event sink writer | 0 records | PASS |
-| Late-event sink commits | 0 successful committables | PASS |
+| Late-event sink writer | 0 records during this smoke run; no deliberate late event was tested | NOT TESTED |
+| Late-event sink commits | 0 successful committables because no late-event output was tested | NOT TESTED |
 | HDFS Parquet output | Valid Parquet file, 1 row | PASS |
 | Job exception history | No recorded exceptions | PASS |
 
@@ -78,21 +78,19 @@ Total output rows: **1**
 
 The Parquet file was successfully parsed by PyArrow, confirming that the output is readable and structurally valid.
 
-## 6. Checkpoint Verification
+## 6. Checkpoint Evidence
 
-The Flink checkpoint endpoint reported five checkpoints in total at the observed inspection:
+The Flink checkpoint endpoint reported five checkpoints at the recorded inspection:
 
 - Completed: 4
 - Failed: 1
 - In progress: 0
 
-Checkpoint IDs 4 and 5 were individually inspected and both reported COMPLETED.
-
-The failed checkpoint ID was not identified during this test, so checkpointing should be described as operational with successful checkpoints observed, rather than claiming every checkpoint succeeded.
+Checkpoint IDs 4 and 5 were individually inspected and reported COMPLETED. The failed checkpoint ID was not identified. This demonstrates that successful checkpoints were created during the smoke run; it does not demonstrate checkpoint restoration or recovery after a TaskManager or JobManager failure. Failure-recovery testing is deferred.
 
 ## 7. Scope and Limitations
 
-The following capabilities were verified:
+The following capabilities were verified in the core smoke test:
 
 - Kafka event availability and Flink ingestion.
 - Five-minute event-time window processing.
@@ -100,12 +98,11 @@ The following capabilities were verified:
 - Metrics Parquet sink writing and successful commit.
 - Valid HDFS Parquet output.
 
-The following capabilities were not fully tested:
+The following advanced validations are intentionally deferred and were not part of this core smoke-test result:
 
-- Sustained streaming under continuous input.
 - Deliberate late-event routing and late-event output.
-- Recovery after a TaskManager or JobManager failure.
-- Processing of multiple completed windows.
+- Sustained streaming under continuous input.
+- Recovery after a TaskManager or JobManager failure, including checkpoint restoration.
 
 The second input event remained in a window that had not closed at the time of inspection. This is not evidence of a processing failure.
 
@@ -113,12 +110,12 @@ The second input event remained in a window that had not closed at the time of i
 
 **Result: PASSED — Core Flink streaming smoke test.**
 
-The test demonstrated that traffic events could reach the Flink application, be processed by the five-minute event-time window operator, and produce a valid Parquet metrics record committed to HDFS.
+The dated evidence demonstrates Kafka event availability and Flink ingestion, five-minute event-time window aggregation, a successful metrics-sink commit, and a readable Parquet output record in HDFS.
 
-This result provides acceptance evidence for the core Kafka → Flink → HDFS streaming integration. It does not constitute full production-readiness or resilience testing.
+This assessment applies to the core Kafka → Flink → HDFS smoke-test path only. Late-event routing, sustained streaming, and failure recovery/checkpoint restoration are intentionally deferred and are not claimed as passed.
 
 ---
 
-**Evidence location:** `docs/evidence/phase-6-flink-smoke-test/`
+**Evidence location:** `docs/acceptance/phase-6/evidence/`
 
 **Report prepared:** 15 December 2026
