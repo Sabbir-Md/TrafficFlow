@@ -1,357 +1,256 @@
-
-# TrafficFlow Storage Infrastructure
+# TrafficFlow Storage Architecture
 
 ## 1. Overview
 
-TrafficFlow uses Hadoop Distributed File System (HDFS) as its distributed storage layer.
+TrafficFlow uses the Hadoop Distributed File System (HDFS) as its distributed storage layer.
 
-The storage infrastructure provides persistent storage for processed data products and enables integration between local Python applications and HDFS through the WebHDFS REST API.
+HDFS provides persistent storage for source datasets, intermediate processing outputs, published analytical data products and user-uploaded files.
 
-The deployment uses Docker Compose with Apache Hadoop 3.5.0.
+The storage architecture is integrated with Apache Spark for batch processing and Apache Flink for streaming analytics.
 
-### Architecture
+The project uses Hadoop 3.5.0 and Docker Compose to run its distributed storage services.
 
-The storage infrastructure consists of:
+## 2. Storage Architecture
 
-- **NameNode:** Manages HDFS filesystem metadata and namespace.
-- **DataNode:** Stores actual HDFS data blocks.
-- **HDFS Permissions Service:** Initializes persistent volume ownership for Hadoop.
-- **HDFS Client:** Provides Python-based access to HDFS through WebHDFS.
-- **Storage Manager:** Provides a higher-level interface for local and HDFS file operations.
-- **Metadata Manager:** Generates and loads metadata catalogs for registered data products.
+The HDFS deployment consists of:
 
-The deployment uses one NameNode and one DataNode, with a replication factor of one. This is a development and academic project configuration, not a production high-availability deployment.
-
-## 2. Technology Stack
-
-| Component | Technology |
+| Component | Responsibility |
 |---|---|
-| Distributed filesystem | Apache HDFS |
-| Hadoop version | 3.5.0 |
-| Container runtime | Docker |
-| Container orchestration | Docker Compose |
-| Python integration | WebHDFS REST API |
-| HTTP client | Requests |
-| Metadata extraction | PyArrow |
-| Metadata format | JSON |
+| NameNode | Manages filesystem metadata and namespace information |
+| DataNode | Stores the actual data blocks |
+| HDFS Client | Provides application-level access to HDFS |
+| Storage Manager | Supports storage operations |
+| Metadata Manager | Maintains data-product metadata |
 
-## 3. Project Structure
+The deployment uses one NameNode and one DataNode.
+
+This configuration demonstrates distributed storage integration but does not provide high availability.
+
+## 3. HDFS Directory Structure
+
+TrafficFlow organizes its data using separate directories for processing layers and operational purposes.
+
+The main HDFS structure is:
 
 ```text
-TrafficFlow/
-├── compose.yaml
-├── configs/
-│   └── hadoop/
-│       ├── core-site.xml
-│       └── hdfs-site.xml
-├── src/
-│   └── storage/
-│       ├── __init__.py
-│       ├── hdfs_client.py
-│       ├── storage_manager.py
-│       └── metadata_manager.py
-├── tests/
-│   └── storage/
-│       ├── test_hdfs_client.py
-│       ├── test_storage_manager.py
-│       └── test_metadata_manager.py
-└── docs/
-    └── storage/
-        └── README.md
+/trafficflow/
+├── raw/
+├── silver/
+├── products/
+│   └── gold/
+├── staging/
+│   └── uploads/
+├── streaming/
+│   └── late_traffic_events/
+├── flink/
+│   └── checkpoints/
+├── benchmarks/
+├── analytics/
+│   └── spark/
+└── test/
 ```
 
-## 4. Docker Deployment
+### 3.1 Raw Layer
 
-### Prerequisites
+The Raw layer stores ingested source data before transformation.
 
-- Docker Desktop
-- Docker Compose
-- Python 3.12 or compatible project environment
+It preserves the original input datasets used by the processing workflows.
 
-### Start HDFS
+### 3.2 Silver Layer
 
-From the project root:
+The Silver layer stores cleaned and transformed datasets.
 
-```powershell
-docker compose up -d
+It contains data prepared for integration, feature engineering and analytical processing.
+
+### 3.3 Gold Layer
+
+The Gold layer stores curated and reusable analytical data products.
+
+Examples include:
+
+- `traffic_features_v1`
+- `traffic_hourly_v1`
+- `road_image_manifest_v1`
+- `traffic_window_metrics_v1`
+- Taxi analytical products.
+
+### 3.4 Staging Layer
+
+The staging area stores files uploaded through the Streamlit application.
+
+Upload paths follow this structure:
+
+```text
+/trafficflow/staging/uploads/<uuid>/<filename>
 ```
 
-Check container status:
+Uploaded files remain separate from published Gold data products. Uploading a file does not automatically overwrite or publish an existing analytical product.
 
-```powershell
-docker compose ps
+### 3.5 Streaming and Checkpoint Directories
+
+The streaming directory is reserved for late-event output.
+
+The Flink checkpoint directory stores streaming job checkpoint data:
+
+```text
+/trafficflow/flink/checkpoints
 ```
 
-Expected services:
+The late-event routing path is configured, but successful late-event routing has not yet been demonstrated.
 
-- trafficflow-namenode
-- trafficflow-datanode
-- trafficflow-hdfs-permissions
+## 4. Data-Product Metadata
 
-Check NameNode logs:
+TrafficFlow includes a Metadata Manager to maintain information about published data products.
 
-```powershell
-docker compose logs namenode
+The metadata catalogue records information such as:
+
+- Product name and version.
+- Storage layer.
+- File format.
+- Storage paths.
+- File size and row count.
+- Column information.
+- SHA-256 checksum.
+- Parquet schema.
+- Publication timestamp.
+- Product status.
+
+This metadata helps users and application components discover and understand available analytical products.
+
+## 5. Storage Formats
+
+TrafficFlow uses different storage formats according to the purpose of the data.
+
+| Format | Purpose |
+|---|---|
+| CSV | Source datasets, input and exported data |
+| JSON | Structured data exchange and benchmark comparison |
+| Parquet | Curated analytical data products |
+
+Parquet is the preferred format for analytical products because it provides columnar storage and efficient analytical reads.
+
+The storage-format and partitioning experiments are documented in [`../benchmarking.md`](../benchmarking.md).
+
+## 6. Integration with Processing Engines
+
+### 6.1 Apache Spark
+
+Apache Spark integrates with HDFS to read source datasets, perform distributed transformations and publish analytical data products.
+
+The batch-processing workflow uses the Raw, Silver and Gold storage layers.
+
+### 6.2 Apache Flink
+
+Apache Flink processes traffic events received from Kafka.
+
+The five-minute window aggregation produces streaming metrics and writes Parquet output to:
+
+```text
+hdfs://namenode:9000/trafficflow/products/gold/traffic_window_metrics_v1
 ```
 
-Check DataNode logs:
+Flink checkpoint data is stored under:
 
-```powershell
-docker compose logs datanode
+```text
+hdfs://namenode:9000/trafficflow/flink/checkpoints
 ```
 
-### Stop HDFS
+Further information is available in [`../streaming/README.md`](../streaming/README.md).
 
-```powershell
-docker compose down
-```
+### 6.3 Streamlit Application
 
-The named Docker volumes preserve HDFS data across container restarts and normal Compose shutdowns.
+The Streamlit application accesses published data products for dashboard visualisation and analytical queries.
 
-**Important:** Do not use `docker compose down -v` unless intentionally deleting all HDFS persistent data.
+It also supports CSV and Parquet uploads to the HDFS staging directory and CSV exports of available published products.
 
-## 5. HDFS Configuration
+## 7. HDFS Access and Verification
 
-Configuration files are stored in `configs/hadoop/`.
-
-### core-site.xml
-
-The default HDFS filesystem is:
+The HDFS filesystem is accessed using the configured NameNode endpoint:
 
 ```text
 hdfs://namenode:9000
 ```
 
-This hostname is used by containers inside the Docker network.
+The following commands can be used to inspect the filesystem from the NameNode container.
 
-The configuration also defines Hadoop's temporary runtime directory.
+### List the TrafficFlow Directory
 
-### hdfs-site.xml
-
-Important configuration properties:
-
-| Property | Value | Purpose |
-|---|---|---|
-| dfs.replication | 1 | Single DataNode replication |
-| dfs.webhdfs.enabled | true | Enables WebHDFS |
-| dfs.namenode.http-address | 0.0.0.0:9870 | NameNode web interface |
-| dfs.datanode.hostname | datanode | DataNode hostname |
-| dfs.datanode.http.address | 0.0.0.0:9864 | DataNode HTTP endpoint |
-
-### Persistent Storage
-
-Docker named volumes:
-
-- `trafficflow_namenode_data`
-- `trafficflow_datanode_data`
-
-These volumes store NameNode metadata and DataNode blocks respectively.
-
-## 6. Network Endpoints
-
-| Service | Endpoint | Purpose |
-|---|---|---|
-| NameNode RPC | localhost:9000 | HDFS client communication |
-| NameNode Web UI | http://localhost:9870 | HDFS monitoring |
-| DataNode HTTP | localhost:9864 | DataNode HTTP access |
-
-The internal Docker network uses the service hostnames `namenode` and `datanode`.
-
-## 7. Python Storage Components
-
-### 7.1 HDFSClient
-
-File: `src/storage/hdfs_client.py`
-
-The HDFS client provides Python access to HDFS through WebHDFS.
-
-Supported operations include:
-
-- Create HDFS directories.
-- Upload local files.
-- Download HDFS files.
-- List directory contents.
-- Check file and directory existence.
-- Delete HDFS files and directories.
-- Manage HTTP sessions and client resources.
-
-The client also handles WebHDFS redirects between the NameNode and DataNode.
-
-### 7.2 StorageManager
-
-File: `src/storage/storage_manager.py`
-
-The storage manager provides a higher-level interface for storage operations.
-
-Responsibilities include:
-
-- Managing local processed-data storage.
-- Uploading files to HDFS.
-- Downloading files from HDFS.
-- Creating HDFS directories.
-- Listing HDFS contents.
-- Checking file existence.
-- Deleting HDFS resources.
-- Managing HDFS client lifecycle.
-
-### 7.3 MetadataManager
-
-File: `src/storage/metadata_manager.py`
-
-The metadata manager generates a JSON metadata catalog for enabled registered data products.
-
-Recorded metadata includes:
-
-- Product name and version.
-- Storage layer and file format.
-- Local and optional HDFS paths.
-- File size.
-- Row and column counts.
-- SHA-256 checksum.
-- Actual Parquet column names, types, and nullability.
-- Metadata generation timestamp.
-- Product availability status.
-
-Generated catalog:
-
-```text
-data/processed/reports/product_metadata_catalog.json
+```powershell
+docker exec trafficflow-namenode hdfs dfs -ls /trafficflow
 ```
 
-The metadata catalog describes product files; it is not an external metadata database or catalog service.
+### Inspect Gold Products
 
-## 8. Data Product Metadata
+```powershell
+docker exec trafficflow-namenode hdfs dfs -ls /trafficflow/products/gold
+```
 
-The metadata manager currently processes three enabled products:
+### Inspect Staging Uploads
 
-| Product | Records |
+```powershell
+docker exec trafficflow-namenode hdfs dfs -ls -R /trafficflow/staging/uploads
+```
+
+### Check HDFS Capacity
+
+```powershell
+docker exec trafficflow-namenode hdfs dfs -df -h /
+```
+
+These commands provide basic filesystem inspection and verification.
+
+## 8. Storage and Data Integrity
+
+TrafficFlow uses several mechanisms to support data integrity:
+
+- HDFS filesystem operations for distributed storage.
+- Structured data products with defined schemas.
+- Metadata records for published products.
+- SHA-256 checksums in the metadata catalogue.
+- Parquet schema and output validation.
+- Separate staging paths for user uploads.
+- HDFS output validation for the demonstrated Flink streaming result.
+
+The HDFS deployment uses replication factor 1 in the current single-DataNode configuration. It is therefore not fault-tolerant against DataNode loss.
+
+## 9. Testing and Validation
+
+Storage functionality is covered by the project's automated tests and integration checks.
+
+The latest recorded full project test run completed with:
+
+| Result | Count |
 |---|---:|
-| traffic_hourly_v1 | 40,575 |
-| traffic_features_v1 | 48,187 |
-| road_image_manifest_v1 | 7,481 |
+| Passed | 194 |
+| Failed | 0 |
+| Skipped | 0 |
 
-Each product receives a SHA-256 checksum to support file integrity verification.
+Additional storage validation includes:
 
-Generate the catalog:
+- HDFS directory and permission inspection.
+- Published data-product verification.
+- Parquet output validation.
+- Uploaded-file staging verification.
+- Metadata and schema checks.
 
-```powershell
-python -m src.storage.metadata_manager
-```
+The test result above refers to the completed recorded test run.
 
-Load the catalog programmatically:
+## 10. Limitations
 
-```python
-from src.storage.metadata_manager import load_metadata_catalog
+The current storage implementation has the following limitations:
 
-catalog = load_metadata_catalog()
+- The HDFS deployment uses a single NameNode and DataNode.
+- Replication factor 1 does not provide redundant data copies.
+- High availability and automatic failover are not configured.
+- Uploaded datasets remain in staging and require separate processing before becoming published analytical products.
+- Advanced streaming late-event routing has not yet been validated.
 
-print(catalog["overall_status"])
-print(catalog["products"].keys())
-```
+These limitations are acceptable within the scope of the academic project.
 
-## 9. HDFS Verification
+## 11. Conclusion
 
-Check HDFS cluster status:
+The HDFS storage architecture provides the foundation for TrafficFlow's batch-processing, streaming and analytical workflows.
 
-```powershell
-docker exec trafficflow-namenode hdfs dfsadmin -report
-```
+By organizing datasets into Raw, Silver, Gold and Staging areas, the platform separates source data, processed data, reusable analytical products and user uploads.
 
-List the HDFS root directory:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -ls /
-```
-
-Create a test directory:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -mkdir -p /trafficflow/test
-```
-
-Upload a test file:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -put /etc/hostname /trafficflow/test/
-```
-
-Verify the uploaded file:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -ls /trafficflow/test
-```
-
-Read the uploaded file:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -cat /trafficflow/test/hostname
-```
-
-Remove the test directory when finished:
-
-```powershell
-docker exec trafficflow-namenode hdfs dfs -rm -r /trafficflow/test
-```
-
-## 10. Automated Testing
-
-Storage tests are located in:
-
-```text
-tests/storage/
-```
-
-Run all storage tests:
-
-```powershell
-python -m pytest tests/storage -v
-```
-
-Run the complete project test suite:
-
-```powershell
-python -m pytest tests -v
-```
-
-The storage test suite covers:
-
-- WebHDFS client operations.
-- HTTP response and error handling.
-- Storage manager operations.
-- Metadata extraction.
-- SHA-256 checksum generation.
-- Metadata catalog generation and loading.
-- Invalid files and missing products.
-
-## 11. Current Implementation Status
-
-| Feature | Status |
-|---|---|
-| Docker-based HDFS deployment | Implemented |
-| NameNode and DataNode | Implemented |
-| Persistent HDFS volumes | Implemented |
-| WebHDFS connectivity | Tested |
-| Python HDFS client | Implemented |
-| Local/HDFS storage manager | Implemented |
-| Parquet upload/download integrity test | Passed |
-| Product metadata manager | Implemented |
-| JSON metadata catalog | Generated |
-| Automated storage tests | Passed |
-
-**Latest project-wide test result:** 90 passed.
-
-## 12. Limitations and Future Improvements
-
-The current deployment is designed for development and academic demonstration.
-
-Potential improvements include:
-
-- Multiple DataNodes and increased replication.
-- NameNode high availability.
-- Production authentication and authorization.
-- HDFS capacity monitoring.
-- Integration with Spark for distributed processing.
-- Automated publishing of processed data products to HDFS.
-- Centralized metadata catalog services.
-
-The next development phase will integrate distributed processing using Apache Spark and PySpark.
+Integration with Spark, Flink and Streamlit demonstrates how distributed storage supports the complete TrafficFlow data-processing and analytics workflow.

@@ -1,105 +1,219 @@
-
 # TrafficFlow Data Products
 
-## 1. traffic_features_v1
+## 1. Overview
 
-### Overview
+TrafficFlow generates reusable analytical data products from traffic, weather, taxi and road-image datasets.
 
-`traffic_features_v1` is a Gold-layer data product created by the TrafficFlow batch-processing pipeline.
+These products are created through batch and streaming processing workflows and stored in the Gold layer of HDFS.
 
-It combines cleaned traffic-volume observations with historical weather measurements and adds temporal and categorical features for downstream analytics, visualization, and machine-learning tasks.
+The data-product architecture separates data preparation from analytical consumption. This allows the Streamlit application and other consumers to access processed datasets without rebuilding the entire processing pipeline.
 
-### Dataset Information
+## 2. Data Product Storage
+
+Published analytical products are stored under:
+
+```text
+/trafficflow/products/gold/
+```
+
+The main storage format for analytical products is Apache Parquet.
+
+Parquet provides columnar storage, efficient analytical reads and compatibility with Apache Spark and PyArrow.
+
+## 3. Traffic Data Products
+
+### 3.1 traffic_features_v1
+
+**Description:** Engineered traffic dataset containing traffic measurements and additional time-based and categorical features.
 
 | Property | Value |
 |---|---|
-| Product name | traffic_features_v1 |
-| Version | 1.0 |
+| Product name | `traffic_features_v1` |
 | Layer | Gold |
-| Format | Apache Parquet |
-| Input dataset | traffic_weather_joined |
-| Output path | data/processed/gold/traffic_features_v1.parquet |
-| Number of rows | 48,187 |
-| Number of columns | 25 |
+| Format | Parquet |
+| Rows | 48,187 |
+| Columns | 25 |
 
-### Feature Definitions
+The product includes engineered features such as:
 
 | Feature | Description |
 |---|---|
-| hour | Hour extracted from the traffic timestamp (0–23) |
-| day_of_week | Day of the week (Monday=0, Sunday=6) |
-| day_name | Name of the weekday |
-| month | Month extracted from the timestamp (1–12) |
-| year | Year extracted from the timestamp |
-| is_weekend | Indicates Saturday or Sunday |
-| is_rush_hour | Indicates morning or evening rush-hour periods |
-| traffic_level | Categorizes traffic volume as low, medium, or high |
+| `hour` | Hour extracted from the traffic timestamp |
+| `day_of_week` | Numeric day of the week |
+| `day_name` | Name of the day |
+| `month` | Month extracted from the timestamp |
+| `year` | Year extracted from the timestamp |
+| `is_weekend` | Indicates whether the date is a weekend |
+| `is_rush_hour` | Indicates whether the observation falls within configured rush-hour periods |
+| `traffic_level` | Categorical traffic-volume classification |
 
-### Business Rules
-
-**Rush-hour classification**
+The configured rush-hour periods are:
 
 - Morning: 07:00–09:00
 - Evening: 16:00–19:00
-- Other hours: Not classified as rush hour
 
-**Traffic-level classification**
+Traffic volume is classified into three levels:
 
-| Traffic volume | Category |
+| Traffic volume | Classification |
 |---|---|
 | 0–1,999 | Low |
 | 2,000–4,000 | Medium |
 | Above 4,000 | High |
 
-### Source Columns
-
-The product retains the original traffic and weather columns:
-
-**Traffic fields**
-- holiday
-- temp
-- rain_1h
-- snow_1h
-- clouds_all
-- weather_main
-- weather_description
-- date_time
-- traffic_volume
-
-**Weather fields**
-- temperature_c
-- relative_humidity_pct
-- precipitation_mm
-- rain_mm
-- snowfall_cm
-- cloud_cover_pct
-- wind_speed_kmh
-- weather_code
-
-Together with the eight engineered features, the product contains 25 columns.
-
-### Generation
-
-Run the feature-generation script from the project root:
+**Generation command:**
 
 ```powershell
 python -m src.batch.generate_features
 ```
 
-The script reads the Silver-layer joined dataset and writes the Gold-layer Parquet product.
+### 3.2 traffic_hourly_v1
 
-### Potential Use Cases
+**Description:** Aggregated traffic data organized into hourly records.
 
-- Hourly and daily traffic analysis.
-- Weekday versus weekend traffic comparisons.
-- Rush-hour traffic analysis.
-- Weather and traffic relationship analysis.
-- Traffic-pattern visualization.
-- Feature input for future traffic prediction models.
+| Property | Value |
+|---|---|
+| Product name | `traffic_hourly_v1` |
+| Layer | Gold |
+| Format | Parquet |
+| Rows | 40,575 |
+| Columns | 21 |
+| Total traffic volume | 157,071,219 |
 
-### Data Quality
+This product supports hourly traffic analysis, trend visualization and dashboard reporting.
 
-- Input timestamps must be valid.
-- Traffic volume must be finite, non-negative, and a whole number.
-- The output preserves the number of input traffic records.
-- Records are sorted chronologically.
+## 4. Taxi Analytical Data Products
+
+TrafficFlow processes the cleaned NYC Yellow Taxi dataset and generates four analytical products.
+
+The cleaned taxi dataset contains approximately 2.96 million records and is used as the basis for the following aggregations.
+
+| Product | Description | Rows |
+|---|---|---:|
+| `taxi_by_pickup_hour_v1` | Taxi trips grouped by pickup hour | 24 |
+| `taxi_by_payment_type_v1` | Taxi trips grouped by payment type | 5 |
+| `taxi_by_pickup_location_v1` | Taxi trips grouped by pickup location | 20 |
+| `taxi_by_distance_band_v1` | Taxi trips grouped by trip-distance band | 5 |
+
+These products support analysis of:
+
+- Daily taxi activity patterns.
+- Payment-method distribution.
+- Pickup-location activity.
+- Trip-distance distribution.
+
+The aggregated products allow the dashboard to present taxi insights without repeatedly processing the entire cleaned dataset.
+
+## 5. Road Image Data Product
+
+### 5.1 road_image_manifest_v1
+
+**Description:** Structured manifest containing information about the KITTI road-image dataset and its annotations.
+
+| Property | Value |
+|---|---|
+| Product name | `road_image_manifest_v1` |
+| Layer | Gold |
+| Format | Parquet |
+| Rows | 7,481 |
+| Annotation records | 51,865 |
+
+The manifest organizes image-related metadata and annotation information into a structured dataset.
+
+It provides a reusable reference for road-image data processing and future computer-vision analysis.
+
+## 6. Streaming Data Product
+
+### 6.1 traffic_window_metrics_v1
+
+**Description:** Streaming traffic metrics generated by Apache Flink from events consumed through Apache Kafka.
+
+| Property | Value |
+|---|---|
+| Product name | `traffic_window_metrics_v1` |
+| Layer | Gold |
+| Format | Parquet |
+| Processing engine | Apache Flink 2.3.1 |
+| Window type | Tumbling event-time window |
+| Window duration | 5 minutes |
+| Watermark delay | 30 seconds |
+
+The product contains the following columns:
+
+| Column | Description |
+|---|---|
+| `window_start` | Start of the aggregation window |
+| `window_end` | End of the aggregation window |
+| `source` | Event source identifier |
+| `event_count` | Number of events in the window |
+| `avg_traffic_volume` | Average traffic volume |
+| `min_traffic_volume` | Minimum traffic volume |
+| `max_traffic_volume` | Maximum traffic volume |
+| `total_traffic_volume` | Total traffic volume |
+
+The configured output location is:
+
+```text
+/trafficflow/products/gold/traffic_window_metrics_v1
+```
+
+The basic Kafka-to-Flink-to-HDFS processing path was demonstrated and a generated Parquet output was successfully validated.
+
+Advanced late-event routing, sustained streaming and failure-recovery validation remain deferred.
+
+Further information is available in [`../streaming/README.md`](../streaming/README.md).
+
+## 7. Data Product Summary
+
+The following table summarizes the main published products.
+
+| Data product | Processing type | Purpose |
+|---|---|---|
+| `traffic_features_v1` | Batch | Traffic feature engineering |
+| `traffic_hourly_v1` | Batch | Hourly traffic aggregation |
+| `taxi_by_pickup_hour_v1` | Batch | Taxi activity by hour |
+| `taxi_by_payment_type_v1` | Batch | Payment-method analysis |
+| `taxi_by_pickup_location_v1` | Batch | Pickup-location analysis |
+| `taxi_by_distance_band_v1` | Batch | Trip-distance analysis |
+| `road_image_manifest_v1` | Batch | Road-image metadata and annotations |
+| `traffic_window_metrics_v1` | Streaming | Five-minute traffic metrics |
+
+## 8. Data Quality and Validation
+
+TrafficFlow uses data-quality checks and validation procedures to support the reliability of its analytical products.
+
+Validation includes:
+
+- Schema and column validation.
+- Row-count checks.
+- Data-type checks.
+- Null and missing-value checks.
+- Product-level quality rules.
+- Parquet output validation.
+- Metadata and storage verification.
+
+The project also maintains quality reports covering multiple data products and validation checks.
+
+## 9. Consumption by the Dashboard
+
+The Streamlit application uses published Gold-layer products to support interactive analytics.
+
+The application provides:
+
+- Traffic-volume trends and statistics.
+- Weather-related analysis.
+- Taxi analytics.
+- Dataset browsing and schema inspection.
+- Streaming data freshness information.
+- CSV exports of published data products.
+
+Uploaded datasets are handled separately through the HDFS staging area and can be explored through the Uploaded Dataset analytics section.
+
+They are not automatically published as Gold data products.
+
+## 10. Conclusion
+
+TrafficFlow provides a collection of reusable data products generated through batch and streaming workflows.
+
+The products cover traffic feature engineering, hourly aggregation, taxi analytics, road-image metadata and real-time-style window aggregation.
+
+Together, they demonstrate how heterogeneous datasets can be transformed into structured analytical outputs for storage, reuse and visualization.
